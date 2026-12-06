@@ -48,24 +48,91 @@
 segment .text
         global  _bsearch_asm
 _bsearch_asm:
-        enter   0,0
+        enter   4,0             ; one local: [ebp-4] holds the result
         pusha
 
-        ;
-        ; TODO: search.
-        ;
-        ; n is a count, so the search range is lo=0, hi=n-1. An empty array
-        ; has n=0, which makes hi=-1 before the first comparison. That case
-        ; must return -1 immediately.
-        ;
-        ; For the midpoint, compute hi - lo first, halve it, then add lo.
-        ; The base case runs before the midpoint, so hi - lo is never
-        ; negative there and a shift halves it. If you reach for idiv
-        ; instead, sign-extend with cdq. mov edx, 0 is right only for a
-        ; dividend that cannot be negative.
-        ;
+        mov     eax, [ebp+12]   ; n
+        dec     eax             ; hi = n - 1
+        push    dword [ebp+16]  ; key   (args pushed right to left)
+        push    eax             ; hi
+        push    dword 0         ; lo
+        push    dword [ebp+8]   ; arr
+        call    bsearch_inner
+        add     esp, 16         ; caller removes 4 args x 4 bytes
+        mov     [ebp-4], eax    ; popa will overwrite eax, so park the
+                                ; result in the local
 
         popa
-        mov     eax, 0
+        mov     eax, [ebp-4]
+        leave
+        ret
+
+;
+; bsearch_inner(int *arr, int lo, int hi, int key)   internal, cdecl-style,
+; caller cleans
+;
+; Frame of one call (high addresses first):
+;       [ebp+20] key
+;       [ebp+16] hi
+;       [ebp+12] lo
+;       [ebp+8]  arr
+;       [ebp+4]  return address
+;       [ebp+0]  saved ebp
+;       [ebp-4]  local result (survives the recursive call and popa)
+;
+bsearch_inner:
+        enter   4,0
+        pusha
+
+        ; Base case first: lo > hi is an empty range, the key is absent.
+        mov     eax, [ebp+12]           ; lo
+        cmp     eax, [ebp+16]           ; hi
+        jg      .absent
+
+        ; mid = lo + (hi - lo) / 2, never (lo + hi) / 2. The sum can
+        ; overflow 32 bits on large arrays; the difference cannot. This
+        ; exact bug lived in the Java standard library for nine years.
+        ; The base case has run, so hi - lo >= 0 here and shr halves it.
+        mov     eax, [ebp+16]           ; hi
+        sub     eax, [ebp+12]           ; hi - lo
+        shr     eax, 1                  ; (hi - lo) / 2
+        add     eax, [ebp+12]           ; eax = mid
+
+        mov     ecx, [ebp+8]            ; arr
+        mov     ebx, [ecx + eax*4]      ; arr[mid]
+        cmp     ebx, [ebp+20]           ; key, signed: elements may be
+        je      .park                   ; negative. equal: eax holds mid
+        jl      .go_right               ; arr[mid] < key: right half
+
+        ; key < arr[mid]: search the left half.
+        mov     ebx, eax
+        dec     ebx                     ; hi = mid - 1
+        push    dword [ebp+20]          ; key
+        push    ebx                     ; hi
+        push    dword [ebp+12]          ; lo
+        push    dword [ebp+8]           ; arr
+        call    bsearch_inner
+        add     esp, 16
+        jmp     .park
+
+.go_right:
+        ; arr[mid] < key: search the right half.
+        mov     ebx, eax
+        inc     ebx                     ; lo = mid + 1
+        push    dword [ebp+20]          ; key
+        push    dword [ebp+16]          ; hi
+        push    ebx                     ; lo
+        push    dword [ebp+8]           ; arr
+        call    bsearch_inner
+        add     esp, 16
+        jmp     .park
+
+.absent:
+        mov     eax, -1
+
+.park:
+        mov     [ebp-4], eax
+        popa
+        mov     eax, [ebp-4]
         leave
         ret
