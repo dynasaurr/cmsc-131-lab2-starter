@@ -75,36 +75,103 @@ segment .text
         global  _gcd_asm
         extern  _bench_callback
 _gcd_asm:
-        enter   0,0
+        enter   4,0
+        pusha
+        mov     dword [_gcd_depth], 0
+        push    dword 1                 ; depth
+        push    dword [ebp+12]          ; b
+        push    dword [ebp+8]           ; a
+        call    gcd_inner
+        add     esp, 12
+        mov     [ebp-4], eax
+        popa
+        mov     eax, [ebp-4]
+        leave
+        ret
+
+;
+; gcd_inner(int a, int b, int depth), internal cdecl-style routine
+;
+gcd_inner:
+        enter   4,0
         pusha
 
-        ;
-        ; TODO: gcd. Count the calls. Reset gcd_depth at entry, then keep
-        ; the deepest level reached, with the first call as level 1. Carry
-        ; the current level in a register or count it in the global, but
-        ; leave the peak behind. bench.c reads gcd_depth after the call
-        ; returns, so a counter that returns to zero on exit prints 0.
-        ;
+        mov     eax, [ebp+16]           ; depth
+        cmp     eax, [_gcd_depth]
+        jle     .depth_checked
+        mov     [_gcd_depth], eax
+.depth_checked:
 
+        mov     eax, [ebp+12]           ; b
+        test    eax, eax
+        jne     .recurse
+        mov     eax, [ebp+8]            ; a
+        mov     [ebp-4], eax
+        jmp     .done
+
+.recurse:
+        mov     eax, [ebp+8]            ; a
+        mov     ecx, [ebp+12]           ; b
+        cdq
+        idiv    ecx                     ; edx = a % b
+        mov     ebx, edx
+        mov     eax, [ebp+16]
+        inc     eax
+        push    eax                     ; depth + 1
+        push    ebx                     ; a % b
+        push    dword [ebp+12]          ; b
+        call    gcd_inner
+        add     esp, 12
+        mov     [ebp-4], eax
+
+.done:
         popa
-        mov     eax, 0
+        mov     eax, [ebp-4]
         leave
         ret
 
         global  _sum_range_asm
 _sum_range_asm:
-        enter   0,0
+        enter   4,0
+        pusha
+        call    _bench_callback
+        push    dword [ebp+12]          ; hi
+        push    dword [ebp+8]           ; lo
+        call    sum_range_inner
+        add     esp, 8
+        mov     [ebp-4], eax
+        popa
+        mov     eax, [ebp-4]
+        leave
+        ret
+
+;
+; sum_range_inner(int lo, int hi), internal cdecl-style routine
+; This routine never calls bench_callback and keeps all state on the stack.
+;
+sum_range_inner:
+        enter   4,0
         pusha
 
-        ;
-        ; TODO: sum_range. Call bench_callback once, then recurse on
-        ; (lo + 1, hi) and add lo. The base case lo > hi is 0. Put the
-        ; recursion in a second routine that does not call bench_callback.
-        ; Keep every intermediate on the stack. A global counter or
-        ; accumulator here is what breaks reentrancy.
-        ;
+        mov     eax, [ebp+8]            ; lo
+        cmp     eax, [ebp+12]           ; hi
+        jg      .base
 
+        mov     ebx, eax
+        inc     eax
+        push    dword [ebp+12]          ; hi
+        push    eax                     ; lo + 1
+        call    sum_range_inner
+        add     esp, 8
+        add     eax, ebx
+        mov     [ebp-4], eax
+        jmp     .done
+
+.base:
+        mov     dword [ebp-4], 0
+
+.done:
         popa
-        mov     eax, 0
+        mov     eax, [ebp-4]
         leave
         ret
