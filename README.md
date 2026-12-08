@@ -173,10 +173,10 @@ who owns it.
 
 | Week | Goal | Owner |
 |---|---|---|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | Defense | |
+| 1 | Implement and document the sorting routine (`qsort_asm`). | Nicole Ashley Dy |
+| 2 | Implement and document the searching and GCD routines (`bsearch_asm`, `gcd_asm`). | Dan Guevara |
+| 3 | Implement the recursive range sum (`sum_range_asm`) and run the benchmarks. | Francis Nikolai Arceo |
+| 4 | Prepare and deliver the defense. | All members |
 
 ## Subsystem Ownership
 
