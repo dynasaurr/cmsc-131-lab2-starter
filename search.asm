@@ -90,8 +90,7 @@ bsearch_inner:
         jg      .absent
 
         ; mid = lo + (hi - lo) / 2, never (lo + hi) / 2. The sum can
-        ; overflow 32 bits on large arrays; the difference cannot. This
-        ; exact bug lived in the Java standard library for nine years.
+        ; overflow 32 bits on large arrays; the difference cannot.
         ; The base case has run, so hi - lo >= 0 here and shr halves it.
         mov     eax, [ebp+16]           ; hi
         sub     eax, [ebp+12]           ; hi - lo
