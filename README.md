@@ -69,12 +69,12 @@ this activity adds. Keep each part short. Update it when the plan changes.
 
 The four routines `bench.c` expects, all cdecl, all returning in `eax`:
 
-| Routine                                  | Arguments                | Returns                                                                                  |
-|------------------------------------------|--------------------------|------------------------------------------------------------------------------------------|
-| `qsort_asm(int *arr, int n)`             | array, element count     | nothing; sorts `arr` in place, ascending, signed                                         |
-| `bsearch_asm(int *arr, int n, int key)`  | sorted array, count, key | index of `key`, or -1 if absent                                                          |
-| `gcd_asm(int a, int b)`                  | two nonnegative ints     | greatest common divisor; also sets the global `gcd_depth` to the deepest recursion level |
-| `sum_range_asm(int lo, int hi)`          | range bounds             | sum of `lo..hi` inclusive; calls `bench_callback` once per call from C                   |
+| Routine | Arguments | Returns |
+|---|---|---|
+| `qsort_asm(int *arr, int n)` | array, element count | nothing; sorts `arr` in place, ascending, signed |
+| `bsearch_asm(int *arr, int n, int key)` | sorted array, count, key | index of `key`, or -1 if absent |
+| `gcd_asm(int a, int b)` | two nonnegative ints | greatest common divisor; also sets the global `gcd_depth` to the deepest recursion level |
+| `sum_range_asm(int lo, int hi)` | range bounds | sum of `lo..hi` inclusive; calls `bench_callback` once per call from C |
 
 Each C-facing routine is a thin cdecl wrapper that pushes explicit arguments
 and calls an internal recursive routine (`qsort_inner`, `bsearch_inner`,
@@ -135,13 +135,13 @@ return the wrong sum.
 The ratio `bench` reports (`qsort_asm` time / C `qsort` time, mean of 200
 runs). Lower is better for us.
 
-| File              | Ratio   |
-|-------------------|---------|
-| `random1000.txt`  | 0.81x   |
-| `sorted1000.txt`  | 132.85x |
-| `reverse1000.txt` | 68.55x  |
-| `duplicates.txt`  | 39.59x  |
-| `identical.txt`   | 66.99x  |
+| File | Ratio |
+|---|---|
+| `random1000.txt` | 0.81x |
+| `sorted1000.txt` | 132.85x |
+| `reverse1000.txt` | 68.55x |
+| `duplicates.txt` | 39.59x |
+| `identical.txt` | 66.99x |
 
 **Worst case:** `sorted1000.txt`. Lomuto partitioning with the last element
 as pivot picks the maximum of a sorted range. Every partition therefore puts
@@ -184,10 +184,10 @@ Complete this section before the Week 1 progress report. The manual lists
 the three subsystems. Each member owns one. In a group of four, two members
 share one. The commit history must agree with this table.
 
-| Subsystem                                                    | Owner                 |
-|--------------------------------------------------------------|-----------------------|
-| Sorting (`qsort_asm` and its partition)                      | Nicole Ashley Dy      |
-| Searching (`bsearch_asm`, `gcd_asm`)                         | Dan Guevara           |
+| Subsystem | Owner |
+|---|---|
+| Sorting (`qsort_asm` and its partition) | Nicole Ashley Dy |
+| Searching (`bsearch_asm`, `gcd_asm`) | Dan Guevara |
 | Convention and measurement (`sum_range_asm`, the benchmarks) | Francis Nikolai Arceo |
 
 ## Quirks and Issues
